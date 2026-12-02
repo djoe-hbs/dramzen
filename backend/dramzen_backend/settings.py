@@ -122,6 +122,12 @@ GPU_SERVER_URL = os.environ.get("GPU_SERVER_URL", "").strip()
 GPU_API_KEY = os.environ.get("GPU_API_KEY", "").strip()
 GPU_POLL_INTERVAL = float(os.environ.get("GPU_POLL_INTERVAL", "2.0"))
 GPU_JOB_TIMEOUT = float(os.environ.get("GPU_JOB_TIMEOUT", "900.0"))
+# Video clip quality/speed preset sent with every /video/clip request (server defaults: 1280x704, 30 steps).
+GPU_CLIP_WIDTH = int(os.environ.get("GPU_CLIP_WIDTH", "1280"))
+GPU_CLIP_HEIGHT = int(os.environ.get("GPU_CLIP_HEIGHT", "704"))
+GPU_CLIP_STEPS = int(os.environ.get("GPU_CLIP_STEPS", "30"))
+# 0 = derive from shot duration (81 frames for >=4.5 s, else 49); otherwise force this frame count.
+GPU_CLIP_FRAMES = int(os.environ.get("GPU_CLIP_FRAMES", "0"))
 
 # Mock Mode
 MOCK_CLIP_DURATION = float(os.environ.get("MOCK_CLIP_DURATION", "2.0"))

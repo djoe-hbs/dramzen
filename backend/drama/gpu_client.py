@@ -81,7 +81,15 @@ class GPUClient(BaseGPUClient):
         api_key: str,
         poll_interval: float = 2.0,
         timeout: float = 900.0,
+        clip_width: int = 1280,
+        clip_height: int = 704,
+        clip_steps: int = 30,
+        clip_frames: int = 0,
     ) -> None:
+        self.clip_width = clip_width
+        self.clip_height = clip_height
+        self.clip_steps = clip_steps
+        self.clip_frames = clip_frames
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.poll_interval = poll_interval
@@ -233,7 +241,7 @@ class GPUClient(BaseGPUClient):
         start_image: bytes,
         duration_seconds: float = 5.0,
     ) -> bytes:
-        num_frames = 81 if duration_seconds >= 4.5 else 49
+        num_frames = self.clip_frames or (81 if duration_seconds >= 4.5 else 49)
         result = self._submit_and_poll(
             "/video/clip",
             {
@@ -241,8 +249,9 @@ class GPUClient(BaseGPUClient):
                 "start_image_b64": base64.b64encode(start_image).decode("ascii"),
                 "num_frames": num_frames,
                 "fps": 16,
-                "width": 1280,
-                "height": 704,
+                "width": self.clip_width,
+                "height": self.clip_height,
+                "num_inference_steps": self.clip_steps,
             },
         )
         return self._download_file(result["file_id"])
@@ -562,6 +571,10 @@ def get_gpu_client() -> BaseGPUClient:
             api_key=getattr(settings, "GPU_API_KEY", ""),
             poll_interval=getattr(settings, "GPU_POLL_INTERVAL", 2.0),
             timeout=getattr(settings, "GPU_JOB_TIMEOUT", 900.0),
+            clip_width=getattr(settings, "GPU_CLIP_WIDTH", 1280),
+            clip_height=getattr(settings, "GPU_CLIP_HEIGHT", 704),
+            clip_steps=getattr(settings, "GPU_CLIP_STEPS", 30),
+            clip_frames=getattr(settings, "GPU_CLIP_FRAMES", 0),
         )
     return MockGPUClient(
         clip_duration=getattr(settings, "MOCK_CLIP_DURATION", 2.0),
