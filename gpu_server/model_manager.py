@@ -169,7 +169,7 @@ class SingleModelManager:
 
     def _load_video(self):
         import torch
-        from diffusers import AutoencoderKLWan, WanPipeline
+        from diffusers import AutoencoderKLWan, WanImageToVideoPipeline
 
         logger.info("Loading Video model: %s", self.video_model_id)
         dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
@@ -178,7 +178,7 @@ class SingleModelManager:
             subfolder="vae",
             torch_dtype=torch.float32,
         )
-        pipe = WanPipeline.from_pretrained(
+        pipe = WanImageToVideoPipeline.from_pretrained(
             self.video_model_id,
             vae=vae,
             torch_dtype=dtype,

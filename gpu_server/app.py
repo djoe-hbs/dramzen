@@ -1,5 +1,6 @@
 import base64
 import io
+import logging
 import os
 import secrets
 import uuid
@@ -87,6 +88,9 @@ def _decode_b64_image(b64_str: str) -> Image.Image:
     return Image.open(io.BytesIO(raw)).convert("RGB")
 
 
+logger = logging.getLogger("dramzen.gpu")
+
+
 def _submit_job(fn, *args, **kwargs) -> dict[str, str]:
     job_id = uuid.uuid4().hex
     JOBS[job_id] = {"job_id": job_id, "status": "queued", "result": None, "error": None}
@@ -98,6 +102,7 @@ def _submit_job(fn, *args, **kwargs) -> dict[str, str]:
             JOBS[job_id]["status"] = "completed"
             JOBS[job_id]["result"] = res
         except Exception as exc:
+            logger.exception("Job %s (%s) failed", job_id, getattr(fn, "__name__", "task"))
             JOBS[job_id]["status"] = "failed"
             JOBS[job_id]["error"] = str(exc)
 

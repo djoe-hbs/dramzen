@@ -4,7 +4,7 @@ This standalone FastAPI service runs the real AI models on a single **24 GB+ VRA
 
 - **LLM**: `Qwen/Qwen3-8B`
 - **Image (Reference-Guided Keyframes)**: `black-forest-labs/FLUX.1-Kontext-dev` (`FluxKontextPipeline`, INT8 weight-only + CPU offload)
-- **Video (Image-to-Video Clips)**: `Wan-AI/Wan2.2-TI2V-5B-Diffusers` (`WanPipeline` + `AutoencoderKLWan`)
+- **Video (Image-to-Video Clips)**: `Wan-AI/Wan2.2-TI2V-5B-Diffusers` (`WanImageToVideoPipeline` + `AutoencoderKLWan`)
 
 ## Vast.ai Setup Steps
 

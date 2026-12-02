@@ -103,8 +103,20 @@ class GPUClient(BaseGPUClient):
 
         deadline = time.monotonic() + self.timeout
         job_url = f"{self.base_url}/jobs/{job_id}"
+        transient_failures = 0
         while time.monotonic() < deadline:
-            poll_resp = self.session.get(job_url, timeout=30)
+            try:
+                poll_resp = self.session.get(job_url, timeout=30)
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                # A brief network blip must not discard a long-running GPU job.
+                transient_failures += 1
+                if transient_failures > 10:
+                    raise GPUClientError(
+                        f"Lost connection to GPU server while polling job {job_id}: {exc}"
+                    ) from exc
+                time.sleep(min(5.0 * transient_failures, 30.0))
+                continue
+            transient_failures = 0
             if not poll_resp.ok:
                 raise GPUClientError(
                     f"Failed polling job {job_id}: {poll_resp.status_code} {poll_resp.text}"

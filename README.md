@@ -21,6 +21,26 @@ Every pipeline step updates status and is **resumable per shot** (completed shot
 
 ---
 
+## One-Command Setup
+
+Two scripts set everything up; each is safe to re-run.
+
+**1. GPU box** (run on the NVIDIA machine, e.g. Vast.ai; needs a Hugging Face token with FLUX.1-Kontext-dev access):
+```bash
+export HF_TOKEN=hf_xxx
+bash scripts/setup_gpu_box.sh        # installs deps, downloads the 3 models, starts the server, verifies auth
+```
+It prints `GPU_SERVER_URL` / `GPU_API_KEY` at the end. Flags: `--skip-models`, `--no-start`. Env: `WORKSPACE`, `PORT`, `API_KEY`.
+
+**2. App server** (Docker Desktop required; Windows PowerShell):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_app_server.ps1 -GpuUrl http://<ip>:<port>
+# prompts for the GPU API key (hidden); use -Mock to run without a GPU
+```
+It writes `.env`, checks the GPU server and key, builds and starts all containers, and waits until the API reports `mode=gpu`. UI: http://localhost:3000.
+
+---
+
 ## Mode 1: Mock Mode (No GPU Required)
 
 When `GPU_SERVER_URL` is unset or empty, `get_gpu_client()` uses `MockGPUClient` (canned multi-episode scripts, Pillow placeholder keyframes/portraits, and real `ffmpeg`-generated H.264 placeholder clips).
