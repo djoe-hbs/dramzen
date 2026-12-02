@@ -119,7 +119,7 @@ if [ -z "${API_KEY:-}" ]; then
     API_KEY="$("$BASE_PY" -c 'import secrets; print(secrets.token_urlsafe(32))')"; echo "   generated a new API key"
   fi
 fi
-strip_q() { local v="$1"; v="${v%\"}"; v="${v#\"}"; v="${v%'}"; v="${v#'}"; printf '%s' "$v"; }
+strip_q() { local v="$1" sq="'" dq='"'; v="${v%"$dq"}"; v="${v#"$dq"}"; v="${v%"$sq"}"; v="${v#"$sq"}"; printf '%s' "$v"; }
 EXISTING_KEY="$(strip_q "$EXISTING_KEY")"; EXISTING_HF="$(strip_q "$EXISTING_HF")"
 HF_TOKEN="${HF_TOKEN:-$EXISTING_HF}"
 if [ -z "$HF_TOKEN" ] && [ "$SKIP_MODELS" -eq 0 ]; then
