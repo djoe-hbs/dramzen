@@ -2,9 +2,9 @@
 
 This standalone FastAPI service runs the real AI models on a single **24 GB+ VRAM GPU** (e.g. RTX 3090, RTX 4090, or A5000). It loads **one model at a time** behind a lock and explicitly unloads the previous model + calls `torch.cuda.empty_cache()` before loading the next.
 
-- **LLM**: `Qwen/Qwen3-8B`
+- **LLM**: `Qwen/Qwen3-32B`
 - **Image (Reference-Guided Keyframes)**: `black-forest-labs/FLUX.1-Kontext-dev` (`FluxKontextPipeline`, INT8 weight-only + CPU offload)
-- **Video (Image-to-Video Clips)**: `Wan-AI/Wan2.2-TI2V-5B-Diffusers` (`WanImageToVideoPipeline` + `AutoencoderKLWan`)
+- **Video (Image-to-Video Clips)**: `Wan-AI/Wan2.2-I2V-A14B-Diffusers` (`WanImageToVideoPipeline` + `AutoencoderKLWan`)
 
 ## Vast.ai Setup Steps
 

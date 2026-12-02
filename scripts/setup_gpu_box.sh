@@ -67,7 +67,7 @@ echo "   Python: $("$BASE_PY" --version) ($BASE_PY)"
 mkdir -p "$WORKSPACE"
 FREE_GB="$(df -Pk "$WORKSPACE" | awk 'NR==2 {print int($4/1024/1024)}')"
 echo "   Free disk at $WORKSPACE: ${FREE_GB} GB"
-[ "$FREE_GB" -ge 120 ] || warn "Less than 120 GB free; the three models take ~105 GB (Qwen ~16, Wan ~32, FLUX ~54)"
+[ "$FREE_GB" -ge 200 ] || warn "Less than 200 GB free; the three models take ~175 GB (Qwen ~65, Wan ~57, FLUX ~54)"
 
 # --- 2. system packages -----------------------------------------------------
 log "2/8 System packages (ffmpeg, git, libgl1)"
@@ -153,7 +153,7 @@ export HF_HUB_ENABLE_HF_TRANSFER=0
 if [ "$SKIP_MODELS" -eq 1 ]; then
   log "5/8 Model weights — skipped (--skip-models)"
 else
-  log "5/8 Model weights (Qwen3-8B, FLUX.1-Kontext-dev, Wan2.2-TI2V-5B) — first run takes a while"
+  log "5/8 Model weights (Qwen3-32B, FLUX.1-Kontext-dev, Wan2.2-I2V-A14B) — first run takes a while"
   PATH="$VENV_DIR/bin:$PATH" bash "$GPU_DIR/setup.sh"
 fi
 

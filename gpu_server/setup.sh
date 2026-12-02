@@ -5,9 +5,9 @@ set -euo pipefail
 export HF_HOME="${HF_HOME:-/workspace/hf_cache}"
 mkdir -p "$HF_HOME" "${OUTPUT_DIR:-/workspace/outputs}"
 
-LLM_MODEL_ID="${LLM_MODEL_ID:-Qwen/Qwen3-8B}"
+LLM_MODEL_ID="${LLM_MODEL_ID:-Qwen/Qwen3-32B}"
 IMAGE_MODEL_ID="${IMAGE_MODEL_ID:-black-forest-labs/FLUX.1-Kontext-dev}"
-VIDEO_MODEL_ID="${VIDEO_MODEL_ID:-Wan-AI/Wan2.2-TI2V-5B-Diffusers}"
+VIDEO_MODEL_ID="${VIDEO_MODEL_ID:-Wan-AI/Wan2.2-I2V-A14B-Diffusers}"
 
 echo "=== Dramzen GPU Server Weight Downloader ==="
 echo "HF_HOME=$HF_HOME"
@@ -27,9 +27,9 @@ import os
 from huggingface_hub import snapshot_download
 
 models = [
-    os.environ.get("LLM_MODEL_ID", "Qwen/Qwen3-8B"),
+    os.environ.get("LLM_MODEL_ID", "Qwen/Qwen3-32B"),
     os.environ.get("IMAGE_MODEL_ID", "black-forest-labs/FLUX.1-Kontext-dev"),
-    os.environ.get("VIDEO_MODEL_ID", "Wan-AI/Wan2.2-TI2V-5B-Diffusers"),
+    os.environ.get("VIDEO_MODEL_ID", "Wan-AI/Wan2.2-I2V-A14B-Diffusers"),
 ]
 
 for model_id in models:

@@ -6,7 +6,7 @@ Dramzen is a full-stack monorepo for generating serialized AI micro-drama episod
 
 - `backend/`: Django + Django REST Framework, Celery + Redis, PostgreSQL (SQLite for local dev without Docker)
 - `frontend/`: React + TypeScript + Vite, TanStack Query, Tailwind CSS
-- `gpu_server/`: Standalone FastAPI inference service for Vast.ai (`Qwen/Qwen3-8B`, `black-forest-labs/FLUX.1-Kontext-dev`, `Wan-AI/Wan2.2-TI2V-5B-Diffusers`)
+- `gpu_server/`: Standalone FastAPI inference service for Vast.ai (`Qwen/Qwen3-32B`, `black-forest-labs/FLUX.1-Kontext-dev`, `Wan-AI/Wan2.2-I2V-A14B-Diffusers`)
 - `docker-compose.yml`: Runs `db`, `redis`, `backend`, `worker`, and `frontend`
 
 ### Episode Pipeline

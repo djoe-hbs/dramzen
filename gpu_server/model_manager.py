@@ -61,12 +61,12 @@ class SingleModelManager:
         self.loaded_kind: str | None = None
         self.loaded_obj: Any = None
 
-        self.llm_model_id = os.environ.get("LLM_MODEL_ID", "Qwen/Qwen3-8B")
+        self.llm_model_id = os.environ.get("LLM_MODEL_ID", "Qwen/Qwen3-32B")
         self.image_model_id = os.environ.get(
             "IMAGE_MODEL_ID", "black-forest-labs/FLUX.1-Kontext-dev"
         )
         self.video_model_id = os.environ.get(
-            "VIDEO_MODEL_ID", "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
+            "VIDEO_MODEL_ID", "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
         )
         self.flux_quantize_int8 = os.environ.get(
             "FLUX_QUANTIZE_INT8", "true"
@@ -295,16 +295,22 @@ class SingleModelManager:
                 "low quality, blurry, distorted anatomy, deformed face, static frame, "
                 "watermark, text overlay, jpeg artifacts"
             )
-            frames = pipe(
-                image=rgb_image,
-                prompt=prompt,
-                negative_prompt=negative_prompt,
-                height=height,
-                width=width,
-                num_frames=num_frames,
-                num_inference_steps=num_inference_steps,
-                guidance_scale=guidance_scale,
-            ).frames[0]
+            kwargs: dict[str, Any] = {
+                "image": rgb_image,
+                "prompt": prompt,
+                "negative_prompt": negative_prompt,
+                "height": height,
+                "width": width,
+                "num_frames": num_frames,
+                "num_inference_steps": num_inference_steps,
+                "guidance_scale": guidance_scale,
+            }
+            # Wan2.2 A14B is a two-expert MoE (high-noise + low-noise transformer):
+            # it takes a second guidance scale and is tuned for ~3.5 (5.0 oversaturates).
+            if getattr(pipe, "transformer_2", None) is not None:
+                kwargs["guidance_scale"] = min(guidance_scale, 3.5)
+                kwargs["guidance_scale_2"] = kwargs["guidance_scale"]
+            frames = pipe(**kwargs).frames[0]
 
             output_path.parent.mkdir(parents=True, exist_ok=True)
             export_to_video(frames, str(output_path), fps=fps)
