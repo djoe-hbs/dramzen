@@ -56,16 +56,18 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | sed 's/^/   GPU
 VRAM_MB="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')"
 [ "${VRAM_MB:-0}" -ge 23000 ] || warn "GPU has <24 GB VRAM (${VRAM_MB} MB); Wan/FLUX may run out of memory"
 
-command -v python3 >/dev/null 2>&1 || die "python3 not found"
-python3 - <<'PY' || die "Python >= 3.10 is required"
+# Prefer the image's own environment (Vast base images keep CUDA-matched torch in /venv/main).
+if [ -x /venv/main/bin/python ]; then BASE_PY=/venv/main/bin/python; else BASE_PY="$(command -v python3 || true)"; fi
+[ -n "$BASE_PY" ] || die "python3 not found"
+"$BASE_PY" - <<'PY' || die "Python >= 3.10 is required"
 import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)
 PY
-echo "   Python: $(python3 --version)"
+echo "   Python: $("$BASE_PY" --version) ($BASE_PY)"
 
 mkdir -p "$WORKSPACE"
 FREE_GB="$(df -Pk "$WORKSPACE" | awk 'NR==2 {print int($4/1024/1024)}')"
 echo "   Free disk at $WORKSPACE: ${FREE_GB} GB"
-[ "$FREE_GB" -ge 100 ] || warn "Less than 100 GB free; the three models need roughly 90 GB"
+[ "$FREE_GB" -ge 120 ] || warn "Less than 120 GB free; the three models take ~105 GB (Qwen ~16, Wan ~32, FLUX ~54)"
 
 # --- 2. system packages -----------------------------------------------------
 log "2/8 System packages (ffmpeg, git, libgl1)"
@@ -84,9 +86,9 @@ fi
 
 # --- 3. python environment --------------------------------------------------
 log "3/8 Python environment ($VENV_DIR)"
-# --system-site-packages keeps the CUDA-matched torch that GPU images ship with.
+# --system-site-packages reuses torch already installed in the base interpreter; otherwise pip installs it.
 if [ ! -x "$VENV_DIR/bin/python" ]; then
-  python3 -m venv --system-site-packages "$VENV_DIR" \
+  "$BASE_PY" -m venv --system-site-packages "$VENV_DIR" \
     || die "could not create venv (try: apt-get install python3-venv)"
 fi
 PY="$VENV_DIR/bin/python"
@@ -114,9 +116,11 @@ if [ -z "${API_KEY:-}" ]; then
   if [ -n "$EXISTING_KEY" ]; then
     API_KEY="$EXISTING_KEY"; echo "   keeping existing API key"
   else
-    API_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"; echo "   generated a new API key"
+    API_KEY="$("$BASE_PY" -c 'import secrets; print(secrets.token_urlsafe(32))')"; echo "   generated a new API key"
   fi
 fi
+strip_q() { local v="$1"; v="${v%\"}"; v="${v#\"}"; v="${v%'}"; v="${v#'}"; printf '%s' "$v"; }
+EXISTING_KEY="$(strip_q "$EXISTING_KEY")"; EXISTING_HF="$(strip_q "$EXISTING_HF")"
 HF_TOKEN="${HF_TOKEN:-$EXISTING_HF}"
 if [ -z "$HF_TOKEN" ] && [ "$SKIP_MODELS" -eq 0 ]; then
   if [ -t 0 ]; then
@@ -140,6 +144,7 @@ FLUX_QUANTIZE_INT8=${FLUX_QUANTIZE_INT8:-$MEM_SAVER}
 WAN_CPU_OFFLOAD=${WAN_CPU_OFFLOAD:-$MEM_SAVER}
 EOF
 chmod 600 "$ENV_FILE"
+umask 022   # only the config file needs to be private
 mkdir -p "$WORKSPACE/hf_cache" "$WORKSPACE/outputs"
 set -a; . "$ENV_FILE"; set +a
 export HF_HUB_ENABLE_HF_TRANSFER=0
@@ -196,7 +201,7 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -m 5 -H "Authorization: Bearer wr
 log "8/8 Done"
 PUB_HOST="${PUBLIC_IPADDR:-<this-box-public-ip>}"
 PUB_PORT_VAR="VAST_TCP_PORT_$PORT"
-PUB_PORT="${!PUB_PORT_VAR:-<public-port-mapped-to-$PORT>}"
+PUB_PORT="${!PUB_PORT_VAR:-<public-port-mapped-to-$PORT: PORT must be an open port of this instance>}"
 cat <<EOF
 
 Paste these into the app server (scripts/setup_app_server.ps1 asks for them):
@@ -208,6 +213,10 @@ Notes:
  - The key is also stored in $ENV_FILE (mode 600). Treat it like a password.
  - Plain HTTP: put a tunnel/HTTPS proxy in front if this is exposed beyond a trusted network.
  - Logs: tail -f $LOG_FILE      Stop: kill \$(cat $PID_FILE)      Re-run this script to restart.
+ - Started with nohup: it does not survive a container recycle/reboot. For auto-restart on Vast, run it
+   as a supervisor program (/etc/supervisor/conf.d) that executes: cd gpu_server && python app.py
+ - PORT must be an open port of this instance (Vast fixes them at creation), otherwise it is unreachable
+   from outside even though /health works locally.
  - Jobs are held in memory — restarting the server drops in-flight jobs.
  - The first request after switching models is slow (weights swap in VRAM).
 EOF
